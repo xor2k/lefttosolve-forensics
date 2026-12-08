@@ -2,7 +2,7 @@
 """Minimal, self-auditable reproduction script for Left-to-Solve Lean-verified forensics.
 
 Zero external dependencies (Python 3.9+ stdlib only). Recomputes BOTH forensic tracks
-directly FROM SCRATCH using the five compact gzipped input datasets in `./data/` (2.29 MB total):
+directly FROM SCRATCH using the five compact gzipped input datasets in `./data/` (~2.3 MB total):
 
   Track A — PRs Only (100% upstream PRs + signed /api/receipts, Exact Date B):
     - data/solved_census_46599.json.gz          : all 46,599 credited solves & pointsV2
@@ -10,10 +10,11 @@ directly FROM SCRATCH using the five compact gzipped input datasets in `./data/`
     - data/lean_verdicts.json.gz                : 13,100 Lean v4.33.1 official + own-stmt verdicts
     - data/statement_merge_ts_dateb.json.gz     : exact statement PR mergedAt timestamps (Date B)
 
-  Track B — Symmetric 236-Fork /activity + Lean v4.33.1 Overlay (Sym-M1..Sym-M4):
-    - data/symmetric_236fork_verified_pushes.json.gz : 18,949 Lean v4.33.1-accepted earliest
-      public-fork /activity proof pushes across 236 handles (Top-100 union + 100% of #164720
-      appeal rivals + xor2k) on the 46,599 census solves.
+  Track B — 100%-of-Competition Symmetric 3,284-Account /activity + Lean v4.33.1 (Sym-M1..Sym-M4):
+    - data/symmetric_3284fork_verified_pushes.json.gz : 19,550 Lean v4.33.1-accepted earliest
+      public-fork /activity proof pushes across 100% of all 3,284 competition accounts
+      (3,268 unique PR authors U 16 site-only solvers; 3,244 live public forks) on the
+      46,599 census solves.
 
 Usage:
     python3 reproduce_analysis.py                # Recompute BOTH tracks & verify 0.0 delta
@@ -27,12 +28,13 @@ import collections
 import gzip
 import json
 import re
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 PUBLISHED_PRS_JSON = HERE / "lean_verified_competition_forensics_full.json"
-PUBLISHED_SYM_JSON = HERE / "top100_symmetric_fork_activity_audit.json"
+PUBLISHED_SYM_JSON = HERE / "full3268_symmetric_fork_activity_audit.json"
 
 
 def load_gz(name: str):
@@ -62,7 +64,7 @@ def compute_all_models() -> dict:
     manifest = load_gz("contested_manifest.json.gz")
     verdicts = load_gz("lean_verdicts.json.gz")
     stmt_merge_ts: dict[str, float] = load_gz("statement_merge_ts_dateb.json.gz")
-    sym_data = load_gz("symmetric_236fork_verified_pushes.json.gz")
+    sym_data = load_gz("symmetric_3284fork_verified_pushes.json.gz")
 
     main_v: dict[str, str] = verdicts["main"]
     own_v: dict[str, str] = verdicts["own_stmt"]
@@ -87,12 +89,14 @@ def compute_all_models() -> dict:
             "m4_pts": collections.defaultdict(float), "m4_j_solves": 0, "m4_j_pts": 0.0,
         }
 
-    # Track B accumulators (Symmetric 236-Fork overlay on the exact same 46,599 solves)
+    # Track B accumulators (100%-of-Competition Symmetric 3,284-Account overlay on the exact same 46,599 solves)
     sym_pts = {m: collections.defaultdict(float) for m in ("m1", "m2", "m3", "m4")}
     sym_flips = {
         m: {
             "count": 0,
             "pts": 0.0,
+            "jumped_vs_raw_count": 0,
+            "jumped_vs_raw_pts": 0.0,
             "by_tier_rows": collections.Counter(),
             "by_tier_pts": collections.defaultdict(float),
         }
@@ -208,7 +212,7 @@ def compute_all_models() -> dict:
                     sc[f"{mk}_j_solves"] += 1
                     sc[f"{mk}_j_pts"] += pts
 
-        # Record Track B (Symmetric 236-Fork /activity + Lean v4.33.1 overlay)
+        # Record Track B (100%-of-Competition Symmetric 3,284-Account /activity + Lean v4.33.1 overlay)
         fork_pushes = pushes_by_pid.get(pid)
         for mk in ("m1", "m2", "m3", "m4"):
             bw = win_m[mk]
@@ -237,6 +241,9 @@ def compute_all_models() -> dict:
                         sf["by_tier_rows"][best_tier] += 1
                         sf["by_tier_pts"][best_tier] += pts
             sym_pts[mk][sw] += pts
+            if sw != winner:
+                sym_flips[mk]["jumped_vs_raw_count"] += 1
+                sym_flips[mk]["jumped_vs_raw_pts"] += pts
 
     return {
         "scopes": scopes,
@@ -257,8 +264,9 @@ def fmt_delta(x: float) -> str:
 
 
 def main() -> int:
+    t0 = time.monotonic()
     ap = argparse.ArgumentParser(
-        description="Recompute both PRs-Only and Symmetric 236-Fork Lean-verified models from raw data."
+        description="Recompute both PRs-Only and 100%-of-Competition (3,284-Account) Symmetric Lean-verified models from raw data."
     )
     ap.add_argument("--top", type=int, default=15, help="Rows to print in Top-N tables (default: 15)")
     ap.add_argument("--write-json", type=Path, default=None, help="Optional path to write recomputed summary JSON")
@@ -277,7 +285,7 @@ def main() -> int:
         tot_m = sum(ov[f"{mk}_pts"].values())
         assert abs(tot_m - tot_act) < 1e-6, f"PRs-Only zero-sum failed for {mk}: {tot_m} vs {tot_act}"
         tot_s = sum(sym_pts[mk].values())
-        assert abs(tot_s - tot_act) < 1e-6, f"Symmetric 236-Fork zero-sum failed for {mk}: {tot_s} vs {tot_act}"
+        assert abs(tot_s - tot_act) < 1e-6, f"Symmetric 3,284-Account zero-sum failed for {mk}: {tot_s} vs {tot_act}"
 
     print("=" * 98)
     print("LEFT-TO-SOLVE LEAN-VERIFIED FORENSICS — DUAL-TRACK FROM-SCRATCH REPRODUCTION (data/*.json.gz)")
@@ -316,17 +324,20 @@ def main() -> int:
             f"{fmt(ov['m3_pts'][h]):>10s} {fmt(ov['m4_pts'][h]):>9s}"
         )
 
-    print("\n--- TRACK B: Symmetric 236-Fork /activity + Lean v4.33.1 Overlay (Sym-M1..Sym-M4) ---")
+    print("\n--- TRACK B: 100%-of-Competition Symmetric 3,284-Account /activity + Lean v4.33.1 (Sym-M1..Sym-M4) ---")
     for mk in ("m1", "m2", "m3", "m4"):
         sf = sym_flips[mk]
-        print(f"  Sym-{mk.upper()}: {sf['count']:5,d} flipped solves / {fmt(sf['pts']):>9s} flipped pts | tiers={dict(sf['by_tier_rows'])}")
+        print(
+            f"  Sym-{mk.upper()}: {sf['jumped_vs_raw_count']:5,d} jumped vs Raw ({fmt(sf['jumped_vs_raw_pts']):>7s} pts) | "
+            f"{sf['count']:5,d} flipped vs PRs-Only ({fmt(sf['pts']):>7s} pts) | tiers={dict(sf['by_tier_rows'])}"
+        )
 
     ranks_sym = {
         mk: {h: i + 1 for i, h in enumerate(sorted(handles, key=lambda h: (-sym_pts[mk][h], h)))}
         for mk in ("m1", "m2", "m3", "m4")
     }
     top_sym = sorted(handles, key=lambda h: ranks_sym["m1"][h])[: args.top]
-    print(f"\nTop {args.top} Combined — Track B: Symmetric 236-Fork (Ranked by Sym-M1):")
+    print(f"\nTop {args.top} Combined — Track B: 100% Symmetric 3,284-Account (Ranked by Sym-M1):")
     print(
         f"  {'Rk':>3s} {'Act':>4s} {'Handle':20s} {'Base M1':>9s} {'Sym-M1':>9s} {'Δ M1':>9s} "
         f"{'Sym-M2':>9s} {'Sym-M3(B)':>10s} {'Sym-M4':>9s}"
@@ -355,35 +366,53 @@ def main() -> int:
             "and all Top-30 handles vs lean_verified_competition_forensics_full.json!"
         )
 
-    # Cross-check exact 0.0 match against Track B published JSON
+    # Cross-check exact 0.0 match against Track B published JSON (100% 3,284-account audit)
     if PUBLISHED_SYM_JSON.is_file():
         pub_s = json.loads(PUBLISHED_SYM_JSON.read_text(encoding="utf-8"))
         cws = pub_s["competition_wide_symmetric_standings"]
         assert ov["solves"] == cws["census_total_problems"], "Census total problems mismatch!"
         for mk in ("m1", "m2", "m3", "m4"):
-            fs = cws["flip_summary"][mk]
+            fs = cws["flip_summary_vs_prs_only"][mk]
             sf = sym_flips[mk]
-            assert sf["count"] == fs["total_flipped_problems"], f"Sym-{mk} flip count mismatch: {sf['count']} vs {fs['total_flipped_problems']}"
-            assert abs(sf["pts"] - fs["total_flipped_pts"]) < 1e-6, f"Sym-{mk} flip pts mismatch: {sf['pts']} vs {fs['total_flipped_pts']}"
+            assert sf["count"] == fs["total_flipped_problems_vs_prs_only"], (
+                f"Sym-{mk} flip count mismatch: {sf['count']} vs {fs['total_flipped_problems_vs_prs_only']}"
+            )
+            assert abs(sf["pts"] - fs["total_flipped_pts_vs_prs_only"]) < 1e-6, (
+                f"Sym-{mk} flip pts mismatch: {sf['pts']} vs {fs['total_flipped_pts_vs_prs_only']}"
+            )
             assert dict(sf["by_tier_rows"]) == fs["by_tier_rows"], f"Sym-{mk} tier rows mismatch!"
             for tk, tv in fs["by_tier_pts"].items():
                 assert abs(sf["by_tier_pts"][tk] - tv) < 1e-6, f"Sym-{mk} tier {tk} pts mismatch!"
         checked = set()
-        for row in cws["top_100_sym_m1"] + cws["top_25_sym_m3_date_b"] + cws["biggest_gainers_sym_m1"] + cws["biggest_losers_sym_m1"]:
-            h = row["handle_lower"]
-            if h in checked:
-                continue
-            checked.add(h)
-            for mk in ("m1", "m2", "m3", "m4"):
-                assert abs(sym_pts[mk][h] - row[f"sym_{mk}_pts"]) < 1e-6, (
-                    f"Sym-{mk} {h} pts mismatch: {sym_pts[mk][h]} vs {row[f'sym_{mk}_pts']}"
+        for list_key in (
+            "top_100_sym_m1",
+            "top_25_sym_m2",
+            "top_25_sym_m3_date_b",
+            "top_25_sym_m4",
+            "top_25_tail3048_climbers_m1",
+            "biggest_gainers_236_to_3284_m1",
+            "biggest_losers_236_to_3284_m1",
+        ):
+            for row in cws.get(list_key, []):
+                h = row["handle_lower"]
+                if h in checked:
+                    continue
+                checked.add(h)
+                assert abs(ov["actual_pts"][h] - row["raw_pts"]) < 1e-6, (
+                    f"Raw {h} pts mismatch: {ov['actual_pts'][h]} vs {row['raw_pts']}"
                 )
-                assert abs(ov[f"{mk}_pts"][h] - row[f"base_{mk}_pts"]) < 1e-6, (
-                    f"Base-{mk} {h} pts mismatch: {ov[f'{mk}_pts'][h]} vs {row[f'base_{mk}_pts']}"
+                assert abs(ov["m1_pts"][h] - row["base_m1_pts"]) < 1e-6, (
+                    f"Base-M1 {h} pts mismatch: {ov['m1_pts'][h]} vs {row['base_m1_pts']}"
                 )
+                for mk in ("m1", "m2", "m3", "m4"):
+                    assert abs(sym_pts[mk][h] - row[f"sym_{mk}_pts"]) < 1e-6, (
+                        f"Sym-{mk} {h} pts mismatch: {sym_pts[mk][h]} vs {row[f'sym_{mk}_pts']}"
+                    )
+        elapsed = time.monotonic() - t0
         print(
-            f"[PASS] TRACK B (Symmetric 236-Fork): 0.0 EXACT DELTA verified across Sym-M1..Sym-M4, "
-            f"all flip counts/tier breakdowns, and all {len(checked)} published handles vs top100_symmetric_fork_activity_audit.json!"
+            f"[PASS] TRACK B (100% Symmetric 3,284-Account): 0.0 EXACT DELTA verified across Sym-M1..Sym-M4, "
+            f"all flip counts/tier breakdowns, and all {len(checked)} published handles vs "
+            f"full3268_symmetric_fork_activity_audit.json in {elapsed:.2f}s!"
         )
 
     if args.write_json:
@@ -397,10 +426,12 @@ def main() -> int:
                 }
                 for k, s in scopes.items()
             },
-            "symmetric_236fork": {
+            "symmetric_3284accounts": {
                 mk: {
-                    "flipped_problems": sym_flips[mk]["count"],
-                    "flipped_pts": round(sym_flips[mk]["pts"], 1),
+                    "jumped_vs_raw_problems": sym_flips[mk]["jumped_vs_raw_count"],
+                    "jumped_vs_raw_pts": round(sym_flips[mk]["jumped_vs_raw_pts"], 1),
+                    "flipped_vs_prs_only_problems": sym_flips[mk]["count"],
+                    "flipped_vs_prs_only_pts": round(sym_flips[mk]["pts"], 1),
                     "by_tier_rows": dict(sym_flips[mk]["by_tier_rows"]),
                     "by_tier_pts": {tk: round(tv, 1) for tk, tv in sym_flips[mk]["by_tier_pts"].items()},
                 }
