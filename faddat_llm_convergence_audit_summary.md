@@ -24,7 +24,7 @@ Across all **`3,726` strictly-earlier `(earlier_pr, faddat_merged)` pairs** span
 
 ## Transparent Withdrawals From Prior Opening-Post Examples
 
-- **`mo-417593` (`namespace OMA.P417593`):** Across all `55,362` proofs on `main`, `1,231` proofs by 100+ contributors use `namespace OMA.P<digits>` (including `184` by `faddat`, `142` by `xor2k`, `102` by `yhay81`, `71` by `muhuuh`, `35` by `marcusbuffett`), because official statements declare `namespace OMA.S_mo_<digits>`. This is a standard LLM naming convention, not a copying marker. **Withdrawn.**
+- **`mo-417593` (`namespace OMA.P417593`):** Across all `55,362` proofs on `main`, `1,231` proofs by 88+ contributors use `namespace OMA.P<digits>` (including `184` by `faddat`, `142` by `xor2k`, `102` by `yhay81`, `71` by `muhuuh`, `35` by `marcusbuffett`), because official statements declare `namespace OMA.S_mo_<digits>`. This is a standard LLM naming convention, not a copying marker. **Withdrawn.**
 - **`mo-331641`:** Four independent contributors (`caa1982`, `Volkopat`, `pankajarm`, and `faddat`) independently adapted the same private helper block from `Mathlib.Analysis.Real.Pi.Irrational`. **Withdrawn.**
 
 ---
