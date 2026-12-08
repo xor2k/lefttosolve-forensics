@@ -234,7 +234,7 @@ Under **Fair FIFO**, every strictly-clean queue-jumped solve transfers credit fr
 | 19 | `pankajarm` | `AndrewG179` | 53 | 2,444 |
 | 20 | `faddat` | `mjkang-estrella` | 49 | 2,329 |
 
-## 5. Bonus: Proof & Problem Categorization Intelligence (For Fair Yield Optimization — `#1056`)
+## 5. Bonus: Proof & Problem Categorization Intelligence (For Fair Yield Optimization)
 
 Built locally with zero extra GitHub API calls from `mirror.git` (`62,802` catalog problems, `39,715` merged statements, `45,986` solved Lean proofs) joined against our full `203,617`-PR crowding & queue-jump census.
 
