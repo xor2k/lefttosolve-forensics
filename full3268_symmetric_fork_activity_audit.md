@@ -1,3 +1,18 @@
+> **Context & Clarification Notice (Updated `2026-12-14`):**
+> **Repository Scope — Overall Competition Rules Discussion:** This document and repository are part of a broader discussion about the **overall competition rules and fair credit attribution for all participants** (especially how credit should be handled during queue outages and merge backlogs, rather than a purely technical "FIFO" detail). **Further competition-wide analysis is in the works.**
+>
+> **Not a Stand-Alone Publication:** This repository was not intended as a stand-alone publication — it was only mentioned in GitHub issues [lefttosolve2/open-math-agents#228423](https://github.com/lefttosolve2/open-math-agents/issues/228423) (`2026-12-08`), [lefttosolve2/open-math-agents#219053](https://github.com/lefttosolve2/open-math-agents/issues/219053), and [lefttosolve2/open-math-agents#217378](https://github.com/lefttosolve2/open-math-agents/issues/217378) — and serves as a supporting data and reproduction extension of [lefttosolve2/open-math-agents#228423](https://github.com/lefttosolve2/open-math-agents/issues/228423) (*"Recommendations for Handling the GitHub PR Outage Period"*, `2026-12-08`). We introduced this note as a protection against out-of-context citation of this repository.
+>
+> **Clarification — No Plagiarism Found / No Plagiarism Allegation Established (`2026-12-08`):**
+> The available evidence does not establish plagiarism, copying, or improper derivation of proofs from any contributor, nor breaking of the rules of the competition, and any earlier wording that could be read as such was explicitly clarified on `2026-12-08`. See our public clarifications on:
+> - **GitHub (`2026-12-08`):** [lefttosolve2/open-math-agents#219053 (comment 7517528881)](https://github.com/lefttosolve2/open-math-agents/issues/219053#issuecomment-7517528881) (12:52 UTC — neutral convergence re-audit, `0 / 2,583` non-trivial verbatim copies), [lefttosolve2/open-math-agents#219053 (comment 7526492254)](https://github.com/lefttosolve2/open-math-agents/issues/219053#issuecomment-7526492254) (18:14 UTC — formal clarification & withdrawal), and [lefttosolve2/open-math-agents#219053 (comment 7526613978)](https://github.com/lefttosolve2/open-math-agents/issues/219053#issuecomment-7526613978) (18:19 UTC)
+> - **X (`2026-12-08 18:36 UTC`):** [x.com/Xor2k/status/2130371063674450400](https://x.com/Xor2k/status/2130371063674450400)
+> - **Archived Convergence Summary:** [`outdated/faddat_llm_convergence_audit_summary.md`](outdated/faddat_llm_convergence_audit_summary.md)
+
+---
+
+*Original report text (`2026-12-08` snapshot) begins below:*
+
 # 100%-of-Competition Symmetric Public-Fork `/activity` + Lean `v4.33.1` Audit (All `3,268` PR Authors / `3,284` Accounts)
 
 - **Generated:** `2026-12-08T10:56:58Z`
